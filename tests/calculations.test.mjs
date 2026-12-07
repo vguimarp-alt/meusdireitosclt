@@ -4,7 +4,7 @@ import { calculate, calculators } from '../lib/calculations.js';
 
 test('todas as ferramentas publicadas têm cálculo', async () => {
   const { tools } = await import('../data/tools.js');
-  assert.equal(tools.length, 27);
+  assert.equal(tools.length, 30);
   for (const tool of tools) assert.equal(typeof calculators[tool.slug], 'function', tool.slug);
 });
 
@@ -60,4 +60,19 @@ test('senha e UUID usam aleatoriedade criptográfica', () => {
   const password = calculate('senha',{tamanho:16,simbolos:'sim'});
   assert.equal(password.length,16);
   assert.match(calculate('uuid',{}),/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+});
+
+test('folha 2026: INSS e IRRF conferem com exemplos publicados', async () => {
+  const { inss2026, irrf2026 } = await import('../lib/calculations.js');
+  assert.equal(inss2026(1621), 121.57);
+  assert.equal(inss2026(20000), 988.09);
+  assert.equal(irrf2026(4000, inss2026(4000)), 0);
+  const inss = inss2026(6300);
+  assert.ok(Math.abs(irrf2026(6300, inss) - 496.60) < 1);
+});
+
+test('13º, salário líquido e férias', () => {
+  assert.match(calculate('decimo-terceiro',{salario:3000,meses:12,dependentes:0}),/1ª parcela.*1\.500,00/);
+  assert.match(calculate('salario-liquido',{salario:3000}),/IRRF: -R\$\s0,00/);
+  assert.throws(()=>calculate('ferias',{salario:3000,dias:30,vender:10}),/não podem passar de 30/);
 });
